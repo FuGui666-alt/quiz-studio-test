@@ -1,0 +1,34 @@
+name: Publish Test APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "QuizStudio-*.apk"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: "0.8.0-test.3"
+          ASSET: "QuizStudio-v0.8.0-test.3.apk"
+          TAG: "v0.8.0-test.3"
+          TEST_END_AT: "2026-12-26 02:00（北京时间）"
+        run: |
+          NOTES="Quiz Studio 公开测试版 v$VERSION（versionCode 8003）。\n\n- 适用 Android 7.0 及以上，覆盖安装保留本地数据。\n- 测试截止：$TEST_END_AT。到期后应用停止进入主界面，只显示测试结束页。\n- 测试结束页保留导出备份、提交测试反馈和查看正式版发布页入口。\n- 非皖西学院官方应用，学生个人作品；题库与答案仅供参考。\n\n下载后在浏览器中打开 APK 安装即可。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+            gh release edit "$TAG" --title "Quiz Studio 公开测试版 v$VERSION" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" "$ASSET" --title "Quiz Studio 公开测试版 v$VERSION" --notes "$NOTES" --prerelease
+          fi
